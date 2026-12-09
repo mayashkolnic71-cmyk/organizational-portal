@@ -499,9 +499,16 @@
                 </div>
 
                 <div style="margin-top: 18px; text-align: center;">
-                    <button type="submit" class="btn btn-green" style="padding: 12px 36px; font-size: 15px;">
+                    <button type="submit" id="submitBtn" class="btn btn-green" style="padding: 12px 36px; font-size: 15px;">
                         <span>🚀</span> שליחת פנייה לתיאום הדגמה אישית
                     </button>
+                </div>
+
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 13px; color: var(--text-muted); display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <span>מעדיפים יצירת קשר ישירה?</span>
+                    <a href="https://wa.me/972503833558?text=%D7%A9%D7%9C%D7%95%D7%9D%20%D7%9E%D7%90%D7%99%D7%94%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%A4%D7%A8%D7%98%D7%99%D7%9D%20%D7%95%D7%AA%D7%99%D7%90%D7%95%D7%9D%20%D7%94%D7%93%D7%92%D7%9E%D7%94%20%D7%9C%D7%A4%D7%95%D7%A8%D7%98%D7%9C%20%D7%94%D7%90%D7%A8%D7%92%D7%95%D7%A0%D7%99" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="color: #059669; border-color: #a7f3d0; background: #ecfdf5; font-size: 13px; padding: 7px 14px;">
+                        <span>💬</span> פנייה ישירה בוואטסאפ (050-3833558)
+                    </a>
                 </div>
             </form>
         </section>
@@ -524,14 +531,21 @@
                 <button onclick="document.getElementById('thankModal').style.display='none'" class="btn btn-primary">
                     אישור וסגירה ✓
                 </button>
-                <a id="thankWa" href="#" target="_blank" class="btn btn-green">
+                <a id="thankWa" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-green">
                     <span>💬</span> פתיחת וואטסאפ מהיר
+                </a>
+                <a id="thankMailFallback" href="#" class="btn btn-outline" style="display: none;">
+                    <span>📧</span> שליחה במייל ישיר
                 </a>
             </div>
         </div>
     </div>
 
     <script>
+        const WHATSAPP_NUMBER = '972503833558';
+        const CONTACT_EMAIL = 'maya.shkolnic71@gmail.com';
+        const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
+
         function setPackage(pkgName) {
             const sel = document.getElementById('f_pkg');
             if (sel) {
@@ -544,29 +558,125 @@
             }
         }
 
-        function submitForm(e) {
+        async function submitForm(e) {
             e.preventDefault();
             const inst = document.getElementById('f_inst').value.trim();
+            const type = document.getElementById('f_type').value;
             const name = document.getElementById('f_name').value.trim();
             const role = document.getElementById('f_role').value.trim();
             const phone = document.getElementById('f_phone').value.trim();
+            const email = document.getElementById('f_email').value.trim();
             const pkg = document.getElementById('f_pkg').value;
             const notes = document.getElementById('f_notes').value.trim();
 
-            const waText = encodeURIComponent(
-                `שלום מאיה, שמי ${name} (${role}) ממוסד "${inst}".\nמעוניינים בפרטים והדגמה לגבי הפורטל הארגוני.\nמסלול: ${pkg}\nטלפון: ${phone}\nהערות: ${notes}`
-            );
-            const waUrl = `https://wa.me/972500000000?text=${waText}`;
+            const submitBtn = document.getElementById('submitBtn');
+            const originalBtnHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.style.opacity = '0.7';
+            submitBtn.innerHTML = '<span>⏳</span> שולח פנייה...';
 
-            document.getElementById('thankText').innerHTML = `
-                שלום <strong>${escapeHtml(name)}</strong>,<br>
-                פרטי פנייתך עבור מוסד <strong>"${escapeHtml(inst)}"</strong> נקלטו בהצלחה.<br><br>
-                <strong>מאיה שקולניק גזית</strong> מודה לך על התעניינותך בפורטל הארגוני ותיצור עמך קשר אישי בהקדם במספר <strong>${escapeHtml(phone)}</strong> לתיאום מועד להדגמה.
-            `;
+            const waLines = [
+                `שלום מאיה, שמי ${name} (${role}) ממוסד "${inst}" (${type}).`,
+                `מעוניינים בפרטים והדגמה לגבי הפורטל הארגוני.`,
+                `מסלול: ${pkg}`,
+                `טלפון: ${phone}`
+            ];
+            if (email) waLines.push(`אימייל: ${email}`);
+            if (notes) waLines.push(`הערות: ${notes}`);
+            const waText = encodeURIComponent(waLines.join('\n'));
+            const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${waText}`;
+
+            const mailSubject = encodeURIComponent(`פנייה חדשה מהפורטל הארגוני - ${inst} (${name})`);
+            const mailBody = encodeURIComponent(
+                `שלום מאיה,\n\nהתקבלה פנייה חדשה מהפורטל הארגוני:\n` +
+                `שם המוסד: ${inst}\n` +
+                `סוג המוסד: ${type}\n` +
+                `איש/אשת קשר: ${name}\n` +
+                `תפקיד: ${role}\n` +
+                `טלפון: ${phone}\n` +
+                `אימייל: ${email || 'לא הוזן'}\n` +
+                `מסלול מבוקש: ${pkg}\n` +
+                `הערות: ${notes || 'אין'}\n`
+            );
+            const mailtoUrl = `mailto:${CONTACT_EMAIL}?subject=${mailSubject}&body=${mailBody}`;
+
+            const payload = {
+                _subject: `פנייה חדשה מהפורטל הארגוני - ${inst} (${name})`,
+                _template: 'table',
+                _captcha: 'false',
+                Institution: inst,
+                Institution_Type: type,
+                Contact_Name: name,
+                Role: role,
+                Phone: phone,
+                Contact_Email: email || 'לא הוזן',
+                Package: pkg,
+                Notes: notes || 'אין הערות'
+            };
+            if (email) {
+                payload._replyto = email;
+            }
+
+            let emailSent = false;
+            let needsActivation = false;
+
+            try {
+                const response = await fetch(FORMSUBMIT_ENDPOINT, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json().catch(() => ({}));
+                const msg = String(result.message || '');
+                if (response.ok && (result.success === true || result.success === 'true')) {
+                    emailSent = true;
+                } else if (msg.toLowerCase().includes('activat')) {
+                    needsActivation = true;
+                }
+            } catch (err) {
+                console.error('Email submission error:', err);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.style.opacity = '1';
+                submitBtn.innerHTML = originalBtnHtml;
+            }
+
+            const thankFallback = document.getElementById('thankMailFallback');
+            if (emailSent) {
+                document.getElementById('thankText').innerHTML = `
+                    שלום <strong>${escapeHtml(name)}</strong>,<br>
+                    פרטי פנייתך עבור מוסד <strong>"${escapeHtml(inst)}"</strong> נשלחו בהצלחה באימייל.<br><br>
+                    <strong>מאיה שקולניק גזית</strong> מודה לך על התעניינותך בפורטל הארגוני ותיצור עמך קשר אישי בהקדם במספר <strong>${escapeHtml(phone)}</strong> לתיאום מועד להדגמה.
+                `;
+                if (thankFallback) thankFallback.style.display = 'none';
+                document.getElementById('leadForm').reset();
+            } else if (needsActivation) {
+                document.getElementById('thankText').innerHTML = `
+                    שלום <strong>${escapeHtml(name)}</strong>,<br>
+                    פנייתך עבור מוסד <strong>"${escapeHtml(inst)}"</strong> נקלטה ונשלחה הודעת אישור ראשונית לתיבת המייל.<br><br>
+                    למענה מיידי ניתן גם להעביר את הפרטים בלחיצה אחת בוואטסאפ או במייל ישיר:
+                `;
+                if (thankFallback) {
+                    thankFallback.href = mailtoUrl;
+                    thankFallback.style.display = 'inline-flex';
+                }
+            } else {
+                document.getElementById('thankText').innerHTML = `
+                    שלום <strong>${escapeHtml(name)}</strong>,<br>
+                    לא הצלחנו להשלים את השליחה האוטומטית באימייל (ייתכן עקב חסימת רשת מוסדית).<br><br>
+                    ניתן להעביר את כל הפרטים שהוזנו ישירות למאיה בלחיצה אחת בוואטסאפ או במייל ישיר:
+                `;
+                if (thankFallback) {
+                    thankFallback.href = mailtoUrl;
+                    thankFallback.style.display = 'inline-flex';
+                }
+            }
+
             document.getElementById('thankWa').href = waUrl;
             document.getElementById('thankModal').style.display = 'flex';
-
-            document.getElementById('leadForm').reset();
         }
 
         function escapeHtml(str) {
